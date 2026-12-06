@@ -1,5 +1,6 @@
 from pathlib import Path # needed to read a path in read_file
 from simhash import Simhash # CONTENT similarity between two lines
+
 # NOTE: Leventshtein distance  is albeit more slower, but more accurate
 # it only makes to use Simhash for really huge datasets
 # it might be better to use levenshtein distance for this project
@@ -46,6 +47,7 @@ Args: old_file_path, new_file_path
     new_file_path : file path to the new version of the file
     threshold : how similar we want the lines to be
     -> Something that goes below the threshold is assigned -1
+    window : how much of the surrounding lines to analyze
 
 Returns: a dictionary with key-value pair/matching such that: key -> old line, value -> new line
 
@@ -57,7 +59,7 @@ NOTE: Similarity is measured by hamming distance which is :
 from identical to completley dissimilar
    
 """
-def get_similarities(old_file_path: str, new_file_path: str, threshold:int = 64) -> list[list[float]]:
+def get_similarities(old_file_path: str, new_file_path: str, threshold:int = 64, window:int = 7, formula:dict = {"Content Coefficient": 0.6, "Context Coefficient": 0.4}) -> list[list[float]]:
     old_lines, num_old_lines = read_file(old_file_path)
     new_lines, num_new_lines = read_file(new_file_path)
 
@@ -73,10 +75,11 @@ def get_similarities(old_file_path: str, new_file_path: str, threshold:int = 64)
         content_hash = Simhash(old_content)
 
         # Context
+        # "window" is passed as an argument to the function
         old_pos = old_positions[old_index]
         old_context = "".join(
             old_lines[k]
-            for k in old_keys[max(0, old_pos - 7):old_pos + 8]
+            for k in old_keys[max(0, old_pos - window):old_pos + window + 1]
         )
 
         # Total
@@ -92,7 +95,7 @@ def get_similarities(old_file_path: str, new_file_path: str, threshold:int = 64)
         new_pos = new_positions[new_index]
         new_context = "".join(
             new_lines[k]
-            for k in new_keys[max(0, new_pos - 7):new_pos + 8]
+            for k in new_keys[max(0, new_pos - window):new_pos + window]
         )
 
         # Total
@@ -111,8 +114,9 @@ def get_similarities(old_file_path: str, new_file_path: str, threshold:int = 64)
 
             total_ctnt = old_ctnt.distance(new_ctnt)
             total_ctxt = old_ctxt.distance(new_ctxt)
-            
-            total_distance = 0.6 * total_ctnt + 0.4 * total_ctxt
+
+            # "formula" is passed as an argument to the function
+            total_distance = formula["Content Coefficient"] * total_ctnt + formula["Context Coefficient"] * total_ctxt
             candidate_matches[old_positions[i]][new_positions[j]] = total_distance
 
     row_ind, col_ind = linear_sum_assignment(candidate_matches)
@@ -136,3 +140,15 @@ def get_similarities(old_file_path: str, new_file_path: str, threshold:int = 64)
     return matchings
 
 
+# sim = get_similarities(
+#     "C:\\Users\\irond\\Downloads\\Semester 6\\3110\\Final Project\\comp3110-project\\EvaluationDataset\\eclipseTest\\DoubleCache_1.java",
+#     "C:\\Users\\irond\\Downloads\\Semester 6\\3110\\Final Project\\comp3110-project\\EvaluationDataset\\eclipseTest\\DoubleCache_2.java"
+# )
+
+# print(sim)
+
+# sim2 = get_similarities(
+#     "C:\\Users\\irond\\Downloads\\Semester 6\\3110\\Final Project\\comp3110-project\\EvaluationDataset\\eclipseTest\\ResourceCompareInput_1.java",
+#     "C:\\Users\\irond\\Downloads\\Semester 6\\3110\\Final Project\\comp3110-project\\EvaluationDataset\\eclipseTest\\ResourceCompareInput_2.java",
+# )
+# print(sim2)
