@@ -19,10 +19,7 @@ normalizes (removes leading and trailing whitespace) and tokenizes and indexes l
 Args: p, a string that is the path of a file
 Returns: norm_lines, a dictionary with key value pairs i: line where i is the 1-indexed line number, line is the contents of the line
 
-Example return:
-{ 11: 'package org.eclipse.jdt.internal.compiler.ast;', 13: 'import org.eclipse.jdt.internal.compiler.IAbstractSyntaxTreeVisitor;', 14: 'import org.eclipse.jdt.internal.compiler.impl.*;', ...}
-
-Note. reason to make the dictionary and not a list is because we skip empty lines like line 12 in the example above
+NOTE: reason to make the dictionary and not a list is because we skip empty lines like line 12 in the example above
 A dictionary will track all "unskipped lines" (i.e. non empty) and their numbers
 
 """
@@ -39,16 +36,18 @@ def read_file(p: str) -> dict[int, str]:
 """
 get_similarities
 
-sorts most similar lines in the new file to a line in the old file (for each old line) using sim hash, doesn't include that line if it doesn't meet the threshold
--> It does so by calculatin the content similarity (similarity bewteen lines themselves) and context similarity (the window of 15 lines they are in)
+Matches most simlar lines from old file to new file
+
+-> It does so by calculating the content similarity (similarity bewteen lines themselves) and context similarity (the window of 15 lines they are in)
 -> total similarity = 0.6 * content similarity + 0.4 * context similarity
 
 Args: old_file_path, new_file_path
     old_file_path : file path to the old version of the file
     new_file_path : file path to the new version of the file
     threshold : how similar we want the lines to be
+    -> Something that goes below the threshold is assigned -1
 
-Returns: a dictionary with key-value pair such that: key -> old line, value-> 15 most similar lines such that (similarity, line #)
+Returns: a dictionary with key-value pair/matching such that: key -> old line, value -> new line
 
 
 NOTE: Similarity is measured by hamming distance which is :
