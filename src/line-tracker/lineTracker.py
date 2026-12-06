@@ -28,7 +28,7 @@ def read_file(p: str) -> dict[int, str]:
     with path.open("r", encoding="utf-8") as file:
         lines = file.readlines()
 
-    norm_lines = {i+1: line.strip() for i, line in enumerate(lines) if(line.strip()) } # normalize the lines
+    norm_lines = {i+1: line.strip() for i, line in enumerate(lines) } # normalize the lines
 
     return norm_lines, len(norm_lines)
 
@@ -117,9 +117,6 @@ def get_similarities(old_file_path: str, new_file_path: str, threshold:int = 64)
 
     row_ind, col_ind = linear_sum_assignment(candidate_matches)
 
-    distance = candidate_matches[old_positions[168]][new_positions[158]]
-    print(distance)
-
     matchings = {}
 
     for row, col in zip(row_ind, col_ind):
@@ -139,9 +136,3 @@ def get_similarities(old_file_path: str, new_file_path: str, threshold:int = 64)
     return matchings
 
 
-
-
-
-print(get_similarities(
-    "C:\\Users\\irond\\Downloads\\Semester 6\\3110\\Final Project\\comp3110-project\\EvaluationDataset\\eclipseTest\\ArrayReference_1.java", 
-    "C:\\Users\\irond\\Downloads\\Semester 6\\3110\\Final Project\\comp3110-project\\EvaluationDataset\\eclipseTest\\ArrayReference_2.java", 17))
