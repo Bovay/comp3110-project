@@ -1,4 +1,4 @@
-from lineTracker import get_similarities
+from main import main
 from pathlib import Path
 import pandas as pd
 import xml.etree.ElementTree as ET
@@ -35,7 +35,7 @@ for file_path in Path(file_root).glob("*.xml"):
         vNum = version.get("NUMBER")
         versionFileName = rename(rootName, vNum)
 
-        matchings = get_similarities(rootFileName, versionFileName, 17)
+        matchings = main(rootFileName, versionFileName, 17)
         locations = version.findall("LOCATION")
 
         num_locations = len(locations)
