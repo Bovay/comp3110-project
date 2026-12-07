@@ -80,7 +80,9 @@ incorrect = df["Incorrect"].sum()
 accuracy = (correct / total) * 100
 
 df.loc[len(df)] = {
-    "Dataset": "Combined Total",
+    "Test": "Combined Total",
+    "File": "",
+    "Version": "",
     "Total": total,
     "Correct": correct,
     "Incorrect": incorrect,

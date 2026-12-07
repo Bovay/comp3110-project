@@ -42,7 +42,10 @@ threshold:int = 17, window:int = 7, formula:dict = {"Content Coefficient": 0.6, 
 
     total_sim, matches = get_similarities(old_data, new_data, threshold, formula)
 
+    # return total_sim
+
     # print(total_sim)
+    # print(matches)
 
     unmatched = get_unmatched(total_sim)
 
@@ -63,6 +66,14 @@ threshold:int = 17, window:int = 7, formula:dict = {"Content Coefficient": 0.6, 
 
     return total_sim
 
+
+
+sim = main(
+    "C:\\Users\\irond\\Downloads\\Semester 6\\3110\\Final Project\\comp3110-project\\EvaluationDataset\\eclipseTest\\ResourceInfo_1.java",
+    "C:\\Users\\irond\\Downloads\\Semester 6\\3110\\Final Project\\comp3110-project\\EvaluationDataset\\eclipseTest\\ResourceInfo_2.java"
+)
+
+print(sim)
 
 # sim = main(
 #     "C:\\Users\\irond\\Downloads\\Semester 6\\3110\\Final Project\\comp3110-project\\EvaluationDataset\\eclipseTest\\DoubleCache_1.java",

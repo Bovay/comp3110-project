@@ -91,7 +91,12 @@ def resolve_line_splits(old_data: FileData, new_data: FileData, unmatched: list[
         for i in range(old_line + 1, min(old_line + max_merge_size, old_data.num_lines + 1)):
             
             combined += old_data.lines[i]
+            line_combined.append(i)
+
             best_distance = (None, float("inf"));
+
+            if len(combined) < 20: # If there is less than 30 characters, not enough to constitute a merge
+                continue
 
             combined_hash = Simhash(combined)
 
@@ -110,7 +115,7 @@ def resolve_line_splits(old_data: FileData, new_data: FileData, unmatched: list[
                         best_distance = (j, distance)
 
             if(best_distance[1] < line_split["distance"]):
-                line_split["old_lines"].append(i)
+                line_split["old_lines"] = line_combined.copy()
                 line_split["concat"] = combined
                 line_split["distance"] = best_distance[1]
                 line_split["new_line"] = best_distance[0]
@@ -118,14 +123,42 @@ def resolve_line_splits(old_data: FileData, new_data: FileData, unmatched: list[
         if line_split["distance"] < leven_threshold:
             candidates.append(line_split)
 
+    # print(candidates)
+
     split_line_scores = {i: (None, float("inf")) for i in old_data.lines}
 
-    for c in candidates:
-        for l in c["old_lines"]:
-            if c["distance"] < split_line_scores[l][1]:
-                split_line_scores[l] = (c["new_line"], c["distance"])
+    # Assign lines to candidates per threshold
+    # for c in candidates:
+    #     for l in c["old_lines"]:
+    #         if c["distance"] < split_line_scores[l][1]:
+    #             split_line_scores[l] = (c["new_line"], c["distance"])
 
-    split_line_scores = {k: v for k,v in split_line_scores.items() if v[1] != float("inf")}
-    
+    # split_line_scores = {k: v for k,v in split_line_scores.items() if v[1] != float("inf")}
+
+    candidates.sort(key=lambda c: c["distance"])
+
+    selected_candidates = []
+    used_old_lines = set()
+    used_new_lines = set()
+
+    for candidate in candidates:
+        old_lines = set(candidate["old_lines"])
+        new_line = candidate["new_line"]
+
+        if old_lines & used_old_lines or new_line in used_new_lines:
+            continue
+
+        selected_candidates.append(candidate)
+        used_old_lines.update(old_lines)
+        used_new_lines.add(new_line)
+
+    split_line_scores = {}
+
+    for candidate in selected_candidates:
+        for old_line in candidate["old_lines"]:
+            split_line_scores[old_line] = (
+                candidate["new_line"],
+                candidate["distance"]
+            )
 
     return split_line_scores
