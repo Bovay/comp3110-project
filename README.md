@@ -67,7 +67,7 @@ Run commands from the root directory of the repository (so relative dataset path
   ```
 
 - **Run the line tracker on two files**:
-  Update the file paths passed to `main(...)` in `src/main.py` to point to the two files you want to compare, then run:
+  Pass the paths to the two files you want to compare (or run without arguments to use the default `ResourceInfo` sample):
   ```bash
-  python src/main.py
+  python src/main.py <old_file> <new_file>
   ```

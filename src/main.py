@@ -1,15 +1,14 @@
-from simhash import Simhash
-from rapidfuzz.distance import Levenshtein
+import argparse
 from pathlib import Path
 from filedata import FileData, read_file, calculate_similarities
 from lineTracker import get_similarities, get_unmatched, resolve_line_splits
 
 
-def main(old_file_path: str, new_file_path: str, 
+def main(old_file_path: str | Path, new_file_path: str | Path,
 threshold:int = 17, window:int = 7, formula:dict = {"Content Coefficient": 0.6, "Context Coefficient": 0.4}):
     
-    old_lines = read_file(old_file_path)
-    new_lines = read_file(new_file_path)
+    old_lines = read_file(str(Path(old_file_path).expanduser()))
+    new_lines = read_file(str(Path(new_file_path).expanduser()))
 
     num_old_lines = len(old_lines)
     num_new_lines = len(new_lines)
@@ -68,22 +67,17 @@ threshold:int = 17, window:int = 7, formula:dict = {"Content Coefficient": 0.6, 
 
 
 
-sim = main(
-    "C:\\Users\\irond\\Downloads\\Semester 6\\3110\\Final Project\\comp3110-project\\EvaluationDataset\\eclipseTest\\ResourceInfo_1.java",
-    "C:\\Users\\irond\\Downloads\\Semester 6\\3110\\Final Project\\comp3110-project\\EvaluationDataset\\eclipseTest\\ResourceInfo_2.java"
-)
+if __name__ == "__main__":
+    project_root = Path(__file__).resolve().parent.parent
+    default_old = project_root / "EvaluationDataset" / "eclipseTest" / "ResourceInfo_1.java"
+    default_new = project_root / "EvaluationDataset" / "eclipseTest" / "ResourceInfo_2.java"
 
-print(sim)
+    parser = argparse.ArgumentParser(description="Match lines between two versions of a file.")
+    parser.add_argument("old_file", nargs="?", default=str(default_old), help="Path to the original file")
+    parser.add_argument("new_file", nargs="?", default=str(default_new), help="Path to the updated file")
+    parser.add_argument("--threshold", type=int, default=17, help="Maximum acceptable matching distance")
+    parser.add_argument("--window", type=int, default=7, help="Number of surrounding lines for context similarity")
+    args = parser.parse_args()
 
-# sim = main(
-#     "C:\\Users\\irond\\Downloads\\Semester 6\\3110\\Final Project\\comp3110-project\\EvaluationDataset\\eclipseTest\\DoubleCache_1.java",
-#     "C:\\Users\\irond\\Downloads\\Semester 6\\3110\\Final Project\\comp3110-project\\EvaluationDataset\\eclipseTest\\DoubleCache_2.java"
-# )
-
-# print(sim)
-
-# sim2 = get_similarities(
-#     "C:\\Users\\irond\\Downloads\\Semester 6\\3110\\Final Project\\comp3110-project\\EvaluationDataset\\eclipseTest\\ResourceCompareInput_1.java",
-#     "C:\\Users\\irond\\Downloads\\Semester 6\\3110\\Final Project\\comp3110-project\\EvaluationDataset\\eclipseTest\\ResourceCompareInput_2.java",
-# )
-# print(sim2)
+    sim = main(args.old_file, args.new_file, threshold=args.threshold, window=args.window)
+    print(sim)
