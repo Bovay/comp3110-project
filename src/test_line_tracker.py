@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import xml.etree.ElementTree as ET
 
-file_root = "EvaluationDataset/eclipseTest"
+file_root = "EvaluationDataset"
 
 print(file_root)
 

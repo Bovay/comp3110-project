@@ -69,8 +69,8 @@ threshold:int = 17, window:int = 7, formula:dict = {"Content Coefficient": 0.6, 
 
 if __name__ == "__main__":
     project_root = Path(__file__).resolve().parent.parent
-    default_old = project_root / "EvaluationDataset" / "eclipseTest" / "ResourceInfo_1.java"
-    default_new = project_root / "EvaluationDataset" / "eclipseTest" / "ResourceInfo_2.java"
+    default_old = project_root / "EvaluationDataset" / "ResourceInfo_1.java"
+    default_new = project_root / "EvaluationDataset" / "ResourceInfo_2.java"
 
     parser = argparse.ArgumentParser(description="Match lines between two versions of a file.")
     parser.add_argument("old_file", nargs="?", default=str(default_old), help="Path to the original file")

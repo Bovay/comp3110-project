@@ -61,7 +61,7 @@ pip install -r requirements.txt
 
 Run commands from the root directory of the repository (so relative dataset paths resolve properly):
 
-- **Run the evaluation test suite** (`EvaluationDataset/eclipseTest`):
+- **Run the evaluation test suite** (`EvaluationDataset`):
   ```bash
   python src/test_line_tracker.py
   ```
