@@ -29,3 +29,45 @@ We will break this project down into smaller steps, with each being listed insid
 1. Given two different versions of a file, print out which lines of the old file match to which line of the new file?
 2. Evaluate the tool using a new dataset (Contribute a new dataset and evaluate your tool using the new and old dataset)
 3. Can you extend your tool to identify bug introducing changes from bug fix changes? (Bonus)
+
+## How to Run
+
+Before running this project, its recommended you create a python venv to allow for the required python requirements to be installed locally. This can be done by running the following command in the terminal:
+
+```bash
+python -m venv .venv
+```
+
+Once the venv has been created, you must activate it to then install the required libraries:
+
+
+For Windows:
+```bash
+.venv\Scripts\Activate.ps1
+```
+
+For Unix:
+```bash
+source .venv/bin/activate
+```
+
+Once the virtual enviornment is setup, you can install the required libraries to run this program by running the following:
+
+```bash
+pip install -r requirements.txt
+```
+
+### Running the Project
+
+Run commands from the root directory of the repository (so relative dataset paths resolve properly):
+
+- **Run the evaluation test suite** (`EvaluationDataset/eclipseTest`):
+  ```bash
+  python src/test_line_tracker.py
+  ```
+
+- **Run the line tracker on two files**:
+  Update the file paths passed to `main(...)` in `src/main.py` to point to the two files you want to compare, then run:
+  ```bash
+  python src/main.py
+  ```
