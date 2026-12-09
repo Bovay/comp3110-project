@@ -59,15 +59,14 @@ pip install -r requirements.txt
 
 ### Running the Project
 
-Run commands from the root directory of the repository (so relative dataset paths resolve properly):
-
-- **Run the evaluation test suite** (`EvaluationDataset`):
-  ```bash
-  python src/evaluation.py
-  ```
-
 - **Run the line tracker on two files**:
-  Pass the paths to the two files you want to compare (or run without arguments to use the default `ResourceInfo` sample):
   ```bash
   python src/main.py <old_file> <new_file>
   ```
+  Optional flags: `--threshold <int>` (default `17`) and `--window <int>` (default `7`).
+
+- **Run the evaluation test suite** (`EvaluationDataset`):
+  ```bash
+  python src/main.py --eval
+  ```
+  *(You can also run `python src/evaluation.py` directly.)*
