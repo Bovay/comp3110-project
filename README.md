@@ -63,7 +63,7 @@ Run commands from the root directory of the repository (so relative dataset path
 
 - **Run the evaluation test suite** (`EvaluationDataset`):
   ```bash
-  python src/test_line_tracker.py
+  python src/evaluation.py
   ```
 
 - **Run the line tracker on two files**:
