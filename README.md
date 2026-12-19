@@ -3,70 +3,75 @@ Comp 3110 repository for the group "Claude's Plan"
 
 <hr>
 
-## Problem
+## Overview
 
-We are looking to create an application which takes in two files, and determines the changes from file 1 to file 2. With current existing solutions, they all lack something that another has, below is a list of requirements for this project
+This tool takes two versions of a source file and prints which 1-based line in the old file maps to which line in the new file (or `-1` if the line was deleted). It works across any programming language and handles additions, deletions, edits, variable renames, moved blocks, splits, and merges.
 
-## Requirements
+## How It Works
 
-- Language independant
-- Detect changing of lines
-- Detect line splitting
-- 25 test cases (for part 2)
+Our line tracker (`src/filedata.py`, `src/lineTracker.py`) follows the 5-step LHDiff design:
 
-## Idea Behind Implementation
+1. **Preprocessing:** Cleans whitespace and casing, splits `camelCase` and `snake_case` names into sub-words, and collects weighted context tokens from the surrounding `±5` lines.
+2. **Unchanged blocks:** Uses `difflib.SequenceMatcher` to lock obvious unchanged code blocks first.
+3. **Candidate shortlist:** Uses 64-bit `simhash` to narrow each unmatched old line down to its top 30 candidate new lines.
+4. **Scoring and matching:** Scores candidate pairs with 55% Levenshtein text distance (`rapidfuzz`) and 45% TF-IDF context cosine distance (default `threshold=0.47`), then finds the best 1-to-1 match with the Hungarian algorithm (`scipy`).
+5. **Splits and merges:** Checks leftover unmatched lines for lines that were merged into one or split across multiple lines.
 
-We will break this project down into smaller steps, with each being listed inside of the `issues` tab on Github to ensure everyone is aware of ongoing tasks. Below is the intended idea behind the implementation to this problem:
+## Bonus: Tracing Bug-Introducing Commits
 
-1. Preprocessing
-2. Detect unchanged lines
-3. Generate candidate list
-4. Resolve conflicts
-5. Detect line splits
+`src/bugTracker.py` extends our line tracker to trace bug-fixing Git commits backward through history (based on the SZZ approach). For each code line modified or deleted in a fix commit, it walks commit-by-commit using `run_line_tracker`. It steps past moves, spacing edits, variable renames, and file renames (where regular `git blame` stops), and stops as soon as an older commit changed the line's logic (operators, numbers, strings, or keywords) or no older line maps to it.
 
-## Stages of the Project
+## Datasets
 
-1. Given two different versions of a file, print out which lines of the old file match to which line of the new file?
-2. Evaluate the tool using a new dataset (Contribute a new dataset and evaluate your tool using the new and old dataset)
-3. Can you extend your tool to identify bug introducing changes from bug fix changes? (Bonus)
+- **`EvaluationDataset/`:** The provided 23-file Eclipse Java benchmark (298 Version 2+ ground-truth mappings).
+- **`dataset/`:** Our new dataset of 7 real file pairs (87 manually verified XML mappings) from [`BitcoinTrader`](https://github.com/avnoor-ludhar/BitcoinTrader) across SQL, Python, and TypeScript/React:
+  - `Queries.sql` (`ce256ad` -> `2fb4146`)
+  - `FastAPI.py` (`1107b0c` -> `af46e15`)
+  - `TechnicalController.py` (`1107b0c` -> `af46e15`)
+  - `BuySellSignals.py` (`ce256ad` -> `af46e15`)
+  - `SentimentPieChart.tsx` (`85c90c0` -> `af46e15`)
+  - `TechnicalLineComponent.tsx` (`1107b0c` -> `af46e15`)
+  - `BTC.tsx` (`789a16e` -> `de21d75`)
 
-## How to Run
+## Setup
 
-Before running this project, its recommended you create a python venv to allow for the required python requirements to be installed locally. This can be done by running the following command in the terminal:
-
-```bash
-python -m venv .venv
-```
-
-Once the venv has been created, you must activate it to then install the required libraries:
-
-
-For Windows:
-```bash
-.venv\Scripts\Activate.ps1
-```
-
-For Unix:
-```bash
-source .venv/bin/activate
-```
-
-Once the virtual enviornment is setup, you can install the required libraries to run this program by running the following:
+Create a Python 3.10+ virtual environment and install the dependencies:
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate        # macOS / Linux
+# .venv\Scripts\Activate.ps1     # Windows PowerShell
 pip install -r requirements.txt
 ```
 
-### Running the Project
+## How to Run
 
-- **Run the line tracker on two files**:
-  ```bash
-  python src/main.py <old_file> <new_file>
-  ```
-  Optional flags: `--threshold <int>` (default `17`) and `--window <int>` (default `7`).
+**Track lines between two files:**
+```bash
+python src/main.py <old_file> <new_file>
+```
+Optional flags: `--threshold <float>` (default `0.47`), `--window <int>` (default `5`).
 
-- **Run the evaluation test suite** (`EvaluationDataset`):
-  ```bash
-  python src/main.py --eval
-  ```
-  *(You can also run `python src/evaluation.py` directly.)*
+**Run the evaluation suite** (runs both `EvaluationDataset/` and `dataset/`):
+```bash
+python src/main.py --eval
+```
+Optional flags: `--quiet` (summary table only), `--dataset <path>` (run one folder).
+
+**Trace bug-introducing commits (Bonus):**
+```bash
+python src/main.py --szz <repo_path_or_url>                # list bug-fix commits
+python src/main.py --szz <repo_path_or_url> <fix_commit>   # trace a fix commit
+```
+
+**Run unit tests:**
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Acknowledgements
+
+- **LHDiff:** M. Asaduzzaman, C. K. Roy, K. A. Schneider, and M. Di Penta, *"LHDiff: A Language-Independent Hybrid Approach for Tracking Source Code Lines,"* ICSM 2013.
+- **Evaluation Dataset:** S. P. Reiss, *"Tracking Source Locations,"* ICSE 2008.
+- **SZZ:** J. Śliwerski, T. Zimmermann, and A. Zeller, *"When Do Changes Induce Fixes?"* MSR 2005; S. Kim, T. Zimmermann, K. Pan, and E. J. Whitehead Jr., *"Automatic Identification of Bug-Introducing Changes,"* ASE 2006.
+- **Libraries:** `simhash`, `rapidfuzz`, `scipy`, `numpy`, and `pandas`.

@@ -2,5 +2,8 @@
 __pycache__/
 *.py[cod]
 
-# Virtual Enviornment
+# Virtual Environment
 .venv
+
+# macOS
+.DS_Store
