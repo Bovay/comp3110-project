@@ -18,8 +18,8 @@ from filedata import FileData, build_file_data, compute_tfidf_vectors, get_simha
 
 DEFAULT_THRESHOLD = 0.47
 DEFAULT_WINDOW = 5
-CONTENT_WEIGHT = 0.55
-CONTEXT_WEIGHT = 0.45
+CONTENT_WEIGHT = 0.50
+CONTEXT_WEIGHT = 0.50
 CANDIDATE_K = 30
 MAX_CONTENT_DIST = 0.65
 MAX_SPLIT_SPAN = 6
@@ -135,6 +135,7 @@ def match_unmatched_lines(
     for row, old_line in enumerate(unmatched_old):
         old_norm = old_data.norm_lines[old_line]
         old_is_comment = is_comment(old_norm)
+        old_is_substantive = is_substantive(old_norm)
         old_vec = old_data.context_vectors[old_line]
         candidates = get_candidate_lines(old_data, new_data, old_line, unmatched_new)
 
@@ -157,10 +158,12 @@ def match_unmatched_lines(
             else:
                 ctx_dist = cosine_distance(old_vec, new_vec)
 
-            # Blend 55% line text similarity with 45% surrounding context similarity.
-            cost_matrix[row, new_col_index[new_line]] = (
-                CONTENT_WEIGHT * text_dist + CONTEXT_WEIGHT * ctx_dist
-            )
+            # Punctuation-only lines (like '}') have no unique text, so judge them by context alone.
+            if old_norm and not old_is_substantive:
+                score = ctx_dist
+            else:
+                score = CONTENT_WEIGHT * text_dist + CONTEXT_WEIGHT * ctx_dist
+            cost_matrix[row, new_col_index[new_line]] = score
 
     rows, cols = linear_sum_assignment(cost_matrix)
     matchings: dict[int, int] = {}

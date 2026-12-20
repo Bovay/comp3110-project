@@ -14,7 +14,7 @@ Our line tracker (`src/filedata.py`, `src/lineTracker.py`) follows the 5-step LH
 1. **Preprocessing:** Cleans whitespace and casing, splits `camelCase` and `snake_case` names into sub-words, and collects weighted context tokens from the surrounding `±5` lines.
 2. **Unchanged blocks:** Uses `difflib.SequenceMatcher` to lock obvious unchanged code blocks first.
 3. **Candidate shortlist:** Uses 64-bit `simhash` to narrow each unmatched old line down to its top 30 candidate new lines.
-4. **Scoring and matching:** Scores candidate pairs with 55% Levenshtein text distance (`rapidfuzz`) and 45% TF-IDF context cosine distance (default `threshold=0.47`), then finds the best 1-to-1 match with the Hungarian algorithm (`scipy`).
+4. **Scoring and matching:** Scores candidate pairs with 50% Levenshtein text distance (`rapidfuzz`) and 50% TF-IDF context cosine distance (and context alone for punctuation-only lines like `}`), then finds the best 1-to-1 match with the Hungarian algorithm (`scipy`, default `threshold=0.47`).
 5. **Splits and merges:** Checks leftover unmatched lines for lines that were merged into one or split across multiple lines.
 
 ## Bonus: Tracing Bug-Introducing Commits
