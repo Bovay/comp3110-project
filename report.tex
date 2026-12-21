@@ -63,7 +63,7 @@ line tracking, software evolution, LHDiff, SimHash, TF-IDF, Hungarian algorithm,
 
 Code changes constantly as developers fix bugs, rename variables, reformat blocks, and move functions around. Tracking how a line evolves between two file versions helps with history inspection and tracing bugs back to the commit that created them. Standard diff tools rely on longest common subsequence (LCS) matching, which works well for unchanged code but breaks when a line is moved, heavily edited, or split across multiple lines.
 
-In this project, we build a Python line tracker based on LHDiff~\cite{asaduzzaman2013lhdiff}. Given the paths to an old file and a new file, the tool prints one-based line mappings from the old file to the new file, using \texttt{-1} when an old line has no match. Starting from a basic SimHash baseline, we redesigned the pipeline around five stages: text normalization and sub-tokenization, unchanged-block anchoring, SimHash candidate filtering, blended Levenshtein and TF-IDF cosine scoring with Hungarian assignment, and bidirectional merge and split detection.
+In this project, we built a Python application to track line changes based on LHDiff~\cite{asaduzzaman2013lhdiff}. Given the paths to an old file and a new file, the tool prints one-indexed line mappings from the old file to the new file, using \texttt{-1} when an old line has no match. Starting from a basic baseline utilizing SimHash, we redesigned the pipeline around five stages: text normalization and sub-tokenization, unchanged-block anchoring, SimHash candidate filtering, blended Levenshtein and TF-IDF cosine scoring with Hungarian assignment, and bidirectional merge and split detection.
 
 Our main contributions are:
 \begin{itemize}
@@ -80,10 +80,10 @@ Across both benchmarks combined (385 mappings), our final tool reaches 93.25\% a
 To test our tool outside of Java and verify that it stays language-independent, we built a new dataset stored in the \texttt{dataset/} folder using the same XML schema as the provided benchmark.
 
 \subsection{File Selection}
-We selected 7 real file pairs from the commit history of our own public multi-language web application, \texttt{BitcoinTrader} (\url{https://github.com/avnoor-ludhar/BitcoinTrader}). We picked commits that showed real development edits rather than toy examples, covering three languages: SQL (\texttt{.sql}), Python (\texttt{.py}), and TypeScript/React (\texttt{.tsx}). Each pair was extracted directly from Git history using \texttt{git show <commit>:<path>} and saved as \texttt{<Name>\_1.<ext>} and \texttt{<Name>\_2.<ext>}.
+We selected 7 real file pairs from the commit history of our own public multi-language web application, \texttt{BitcoinTrader} (\url{https://github.com/avnoor-ludhar/BitcoinTrader}). We picked commits that covered real development edits rather than creating fake examples. Our dataset covers three languages: SQL (\texttt{.sql}), Python (\texttt{.py}), and TypeScript/React (\texttt{.tsx}). Each pair was extracted directly from Git history using \texttt{git show <commit>:<path>} and saved as \texttt{<Name>\_1.<ext>} and \texttt{<Name>\_2.<ext>}.
 
 \subsection{Ground-Truth Verification}
-Every ground-truth mapping was verified manually by inspecting both file versions side-by-side with line numbers and \texttt{git diff} output, rather than trusting any automated tool. For each tracked line in Version~1, we recorded its exact 1-based line number in Version~2, or \texttt{-1} when the line was removed. When one line in Version~1 was split onto two lines in Version~2 (as in \texttt{TechnicalLineComponent.tsx}), we included an \texttt{<ALT NEW="..."/>} tag so matching either target line is counted as valid.
+Every ground-truth mapping was verified manually by inspecting both file versions side-by-side with line numbers and \texttt{git diff} output, rather than trusting any automated tool. For each tracked line in Version~1, we recorded its exact 1-indexed line number in Version~2, or \texttt{-1} when the line was removed. When one line in Version~1 was split onto two lines in Version~2 (as in \texttt{TechnicalLineComponent.tsx}), we included an \texttt{<ALT NEW="..."/>} tag so matching either target line is counted as valid.
 
 \begin{table}[t]
 \centering
@@ -137,7 +137,7 @@ For each candidate pair $(o, n)$, we first skip obvious mismatches: blank vs.\ n
 \begin{equation}
 \text{cost}(o, n) = 0.50 \cdot d_{\text{lev}}(o, n) + 0.50 \cdot \left(1 - \vec{v}_o \cdot \vec{v}_n\right)
 \end{equation}
-where $d_{\text{lev}}$ is normalized Levenshtein distance and $1 - \vec{v}_o \cdot \vec{v}_n$ is the cosine distance between the two lines' TF-IDF context vectors. For punctuation-only lines (such as a lone \texttt{\}}), we use context distance alone since every brace has zero edit distance to every other brace.
+where $d_{\text{lev}}$ is normalized Levenshtein distance and $1 - \vec{v}_o \cdot \vec{v}_n$ is the cosine distance between the two lines' TF-IDF context vectors. For punctuation-only lines (such as a lone closing bracket, \texttt{\}}), we use context distance alone since every brace has zero edit distance to every other brace.
 
 Instead of matching lines greedily one row at a time, we put all pair costs into a matrix and find the best overall 1-to-1 matching using the Hungarian algorithm (\texttt{scipy.optimize.linear\_sum\_assignment})~\cite{scipylib}. To handle deleted lines inside the same matrix, we add one extra dummy column per old line with fixed cost $\tau = 0.47$.
 
@@ -154,7 +154,7 @@ Instead of matching lines greedily one row at a time, we put all pair costs into
 Hungarian picks the lowest-cost 1-to-1 assignment (bold): L10 $\rightarrow$ L20 (0.15), L12 $\rightarrow$ L21 (0.08), and L11 $\rightarrow$ $\text{D}_1$ (0.47), which outputs \texttt{-1} for L11. Unlike greedy matching, a mediocre early match cannot steal a new line that belongs to a much better match later in the file.
 
 \subsection{Step 5: Bidirectional Merge and Split Detection}
-Single-line matching misses lines that were split across multiple lines or merged into one. Following LHDiff Step~5, we greedily concatenate consecutive available lines (up to span 6, without crossing comment boundaries) while normalized Levenshtein distance strictly decreases, stopping as soon as adding another line makes the match worse. We run this in both directions:
+Single-line matching misses lines that were split across multiple lines or merged into one. Following step 5 of LHDiff, we greedily concatenate consecutive available lines (up to span 6, without crossing comment boundaries) while normalized Levenshtein distance strictly decreases, stopping as soon as adding another line makes the match worse. We run this in both directions:
 \begin{enumerate}
     \item \emph{Many-to-1 merges:} Either expand an already-matched old line left/right into adjacent unmatched old lines, or merge a run of unmatched old lines into an unmatched new line.
     \item \emph{1-to-many splits:} Match one unmatched old line to a run of consecutive unmatched new lines, mapping the old line to the first line of the split.
@@ -202,9 +202,9 @@ Combined & 385 & 359 & 26 & 8 & 10 & 8 & \textbf{93.25} \\
 To see how much each part of our pipeline actually helps, we turned off one feature at a time (replacing it with a simpler version) and re-ran both datasets (Table~\ref{tab:ablation}):
 \begin{itemize}
     \item \emph{Hungarian vs.\ greedy matching:} Replacing Hungarian with a simple greedy matcher (picking the best available new line one row at a time) causes the biggest drop, losing 8.72\% on the provided dataset.
-    \item \emph{Splits and merges:} Turning off Step~5 drops provided accuracy by 4.02\% because wrapped and combined lines are missed.
-    \item \emph{TF-IDF vs.\ plain word counts:} Replacing distance-decayed TF-IDF with basic equal-weight word counts (bag of words) drops combined accuracy by 1.82\%, and turning off camelCase/snake\_case splitting drops it by 0.78\%.
-    \item \emph{Anchoring and SimHash:} Turning off Step~2 anchoring runs nearly six times slower (10.69\,s vs.\ 1.83\,s) and drops combined accuracy slightly to 92.99\%. Turning off SimHash pruning (checking all pairs instead of the top 30) gives the exact same accuracy, showing pruning loses nothing.
+    \item \emph{Splits and merges:} Turning off Step~5 dropped the provided accuracy by 4.02\% because wrapped and combined lines are missed.
+    \item \emph{TF-IDF vs.\ plain word counts:} Replacing distance-decayed TF-IDF with basic equal-weight word counts (bag of words) dropped the combined accuracy by 1.82\%, and turning off camelCase/snake\_case splitting dropped it by 0.78\%.
+    \item \emph{Anchoring and SimHash:} Turning off Step~2 anchoring runs nearly six times slower (10.69\,s vs.\ 1.83\,s) and dropped the combined accuracy slightly to 92.99\%. Turning off SimHash pruning (checking all pairs instead of the top 30) gives the exact same accuracy, showing pruning loses nothing.
 \end{itemize}
 
 \begin{table}[t]
@@ -236,12 +236,11 @@ Across all 26 remaining misses (21 Provided, 5 New), four patterns stand out:
     \item \emph{Full rewrites:} In \texttt{ArrayReference.java} (L177), a chained \texttt{expressionType} assignment was rewritten into \texttt{this.resolvedType = ...}, and \texttt{TabFolder.java} (L251) replaced \texttt{OS.malloc} with \texttt{OS.strdup}. Text similarity alone cannot match complete API rewrites.
     \item \emph{Repeated short lines:} Identical lines like \texttt{try \{} (\texttt{CompilationUnitDocumentProvider.java} L199) or \texttt{start = end + 1;} (\texttt{FontData.java} L97) can swap when nearby code also changes.
     \item \emph{Deleted SQL comments and shared CSS classes:} Two misses in \texttt{Queries.sql} (L16, L28) happened when long \texttt{-{}-} comments were removed, pushing edit distance past threshold. Two misses in \texttt{BTC.tsx} (L23, L24) matched deleted \texttt{<div>} tags to new tags sharing Tailwind classes (\texttt{flex}, \texttt{grid}, \texttt{gap-4}).
-    \item \emph{Ambiguous ground truth:} In \texttt{ResourceCompareInput.java} (L83), our tool maps \texttt{cc.setRightImage(...rr)} to \texttt{cc.setRightImage(...fRightResource)} (L140), while the XML expects \texttt{title.append("-")} (L149). In \texttt{BuildPathsPropertyPage.java} (L63), an identical \texttt{WorkbenchHelp.setHelp} call exists at L53, yet the benchmark marks it \texttt{-1}.
 \end{enumerate}
 
 \section{Identification of Bug-Introducing Changes (Bonus)}
 
-As a bonus extension (\texttt{src/bugTracker.py}), we built a bug tracer inspired by SZZ~\cite{sliwerski2005szz,kim2006automatic} and run with \texttt{python src/main.py -{}-szz <repo> [fix\_commit]}. Given a bug-fixing commit, it traces the fixed lines backward to find the earlier commit that introduced them.
+As a bonus extension (\texttt{src/bugTracker.py}), we built a bug tracer inspired by SZZ~\cite{sliwerski2005szz,kim2006automatic} and it is able to be ran with \texttt{python src/main.py -{}-szz <repo> [fix\_commit]}. Given a bug-fixing commit, it traces the fixed lines backward to find the earlier commit that introduced them.
 
 \subsection{Approach and Use of Line Tracking}
 Regular \texttt{git blame} relies on line diffs, so it often stops at commits that only moved code, changed spacing, or renamed variables. Our tool reuses \texttt{run\_line\_tracker} in two steps:
@@ -282,7 +281,7 @@ We tested the bug tracer on a 14-scenario Git benchmark with known ground-truth 
 \end{tabular}
 \end{table}
 
-On the benchmark, our tool gets 13 of 14 right (100\% of the 13 non-additive fixes), while \texttt{git blame} gets 7 of 14 (50.00\%) because moves, renames, and spacing edits trip it up. In Scenario~6 (Alice writes \texttt{return num/den} on L5, Bob moves it to L2, Charlie renames it to \texttt{return a / b}, and Dana fixes zero division), our tool traces \texttt{7eeb6a8:L2 -> 442d852:L2 -> ef78008:L5} back to Alice, while \texttt{git blame} stops at Charlie. At the same time, the code-shape check makes Scenarios~9 to 13 stop on the commit that actually changed the logic instead of walking past it.
+On the benchmark, our tool gets 13 of 14 right (100\% of the 13 non-additive fixes), while \texttt{git blame} gets 7 of 14 (50.00\%) because moves, renames, and spacing edits affect the performance of \texttt{blame}. In Scenario~6 (Alice writes \texttt{return num/den} on L5, Bob moves it to L2, Charlie renames it to \texttt{return a / b}, and Dana fixes zero division), our tool traces \texttt{7eeb6a8:L2 -> 442d852:L2 -> ef78008:L5} back to Alice, while \texttt{git blame} stops at Charlie. At the same time, the code-shape check makes Scenarios~9 to 13 stop on the commit that actually changed the logic instead of walking past it.
 
 We also ran \texttt{-{}-szz} on \texttt{BitcoinTrader} and \texttt{interview.me}. On \texttt{BitcoinTrader} \texttt{e6ce3ae}, both tools traced \texttt{TradingDataContext.tsx:L32} back to \texttt{1107b0c}. On \texttt{219e7e3}, our tool traced \texttt{query\_database.py:L203} back 3 commits to \texttt{ce256ad} where the buy/sell math was written, while \texttt{git blame} stopped at merge commit \texttt{2a70839}. On \texttt{af46e15}, it traced \texttt{reddit\_data\_analysis.py:L20} past a variable rename (\texttt{one\_days\_ago} to \texttt{one\_day\_ago} in \texttt{6df991d}) back to \texttt{b6aa94f}. On \texttt{interview.me} \texttt{75609b6}, it traced \texttt{Intake.tsx:L188} back 5 commits to \texttt{6816e12} and \texttt{Home.tsx:L30} back 3 commits to \texttt{a2b145b}, where \texttt{git blame} stopped at formatting edits (\texttt{1855a16} and \texttt{f12ddc1}).
 
