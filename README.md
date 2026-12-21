@@ -58,6 +58,8 @@ python src/main.py --eval
 ```
 Optional flags: `--quiet` (summary table only), `--dataset <path>` (run one folder).
 
+**Version 1 evaluation:** The `version-1-evaluation` branch includes Version 1 mappings, which are excluded from the main branch because they are the original files which from an evaluation standpoint would be trivial 1-to-1 self-mappings.
+
 **Trace bug-introducing commits (Bonus):**
 ```bash
 python src/main.py --szz <repo_path_or_url>                # list bug-fix commits
