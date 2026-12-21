@@ -60,9 +60,6 @@ def evaluate_datasets(
 
             for version in root.findall("VERSION"):
                 v_num = version.get("NUMBER")
-                # Skip version 1 because the XML only lists trivial 1-to-1 self mappings for it.
-                if v_num == "1":
-                    continue
 
                 version_file_name = resolve_version_path(file_root, root_name, v_num)
                 matchings = run_line_tracker(
