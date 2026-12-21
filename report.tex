@@ -241,17 +241,17 @@ Across all 26 remaining misses (21 Provided, 5 New), four patterns stand out:
 
 \section{Identification of Bug-Introducing Changes (Bonus)}
 
-As a bonus extension (\texttt{src/bugTracker.py}), we built a bug tracer inspired by SZZ~\cite{sliwerski2005szz,kim2006automatic} and it is able to be ran with \texttt{python src/main.py -{}-szz <repo> [fix\_commit]}. Given a bug-fixing commit, it traces the fixed lines backward to find the earlier commit that introduced them.
+As a bonus extension (\texttt{src/bugTracker.py}), we built an SZZ-inspired bug tracer~\cite{sliwerski2005szz,kim2006automatic} run via \texttt{python src/main.py -{}-szz <repo> [fix\_commit]}. Given a bug-fixing commit, it traces fixed lines backward through Git history to find the commit that originally introduced them.
 
-\subsection{Approach and Use of Line Tracking}
-Regular \texttt{git blame} relies on line diffs, so it often stops at commits that only moved code, changed spacing, or renamed variables. Our tool reuses \texttt{run\_line\_tracker} in two steps:
+\subsection{How It Works}
+Standard \texttt{git blame} only checks the last commit that touched a line, so it often stops at harmless edits that merely moved code, adjusted spacing, or renamed a variable. Our tool uses \texttt{run\_line\_tracker} to look past those changes in two steps:
 \begin{enumerate}
-    \item \emph{Find fix commits and suspect lines:} Given a local path or remote Git URL, we scan recent commit subjects for bug-fix words (\texttt{fix}, \texttt{bug}, \texttt{issue}, \texttt{crash}, \texttt{error}, \texttt{patch}, \texttt{resolve}). For a chosen fix commit $F$ and its parent $P = F{\sim}1$, we skip binary files and run \texttt{run\_line\_tracker} from $P$ to $F$. Any non-comment code line in $P$ that was deleted or changed becomes a suspect line.
-    \item \emph{Trace backward through history:} We get the file's commit history with \texttt{git log -{}-follow -M20\%} (which also tracks file renames) and step backward one commit pair at a time using \texttt{run\_line\_tracker} (caching snapshots and mappings per file). We keep stepping back as long as an older line maps to the current line and both have the same code shape (differing only in spacing or variable names). If an operator, number, string, or keyword changed, or no older line matches, we stop and report that commit next to \texttt{git blame}.
+    \item \emph{Identify suspect lines:} The tool scans recent commit messages for bug-fix keywords (such as \texttt{fix}, \texttt{bug}, \texttt{crash}, or \texttt{error}). For a chosen fix commit, it compares the file before and after the fix with our line tracker and flags any non-comment code lines that were edited or deleted.
+    \item \emph{Walk backward through history:} Starting from the fix's parent commit, the tool steps backward through the file's Git history (including file renames) using our line tracker. It keeps stepping back as long as the line only moved, changed formatting, or had variables renamed, and stops as soon as a commit actually changed the line's logic (such as an operator, number, string, or keyword) or when the line first appeared.
 \end{enumerate}
 
-\subsection{Evaluation and Real-World Examples}
-We tested the bug tracer on a 14-scenario Git benchmark with known ground-truth introducing commits (Table~\ref{tab:szz}) and on two real GitHub repos.
+\subsection{Results and Example}
+We tested our tracer on a 14-scenario Git benchmark with known bug-introducing commits (Table~\ref{tab:szz}). Our tool found the right commit in 13 of 14 cases (92.86\%), versus 7 of 14 (50.00\%) for \texttt{git blame}. In Scenarios~2--7, \texttt{git blame} stopped early on moves, renames, or spacing edits, while our tool traced past them to the original commit. In Scenarios~9--13, our logic check stopped on the commit that actually changed an operator, number, comparison, keyword, or string. Both tools missed Scenario~8, where a fix only added a new null check without editing or deleting any existing line.
 
 \begin{table}[t]
 \centering
@@ -275,21 +275,18 @@ We tested the bug tracer on a 14-scenario Git benchmark with known ground-truth 
 11. Comparison edit (\texttt{<} $\rightarrow$ \texttt{<=}) & Correct & Correct \\
 12. Logic keyword (\texttt{and} $\rightarrow$ \texttt{or}) & Correct & Correct \\
 13. String literal (\texttt{prod} $\rightarrow$ \texttt{localhost}) & Correct & Correct \\
-14. Multi-file cache isolation & Correct & Correct \\
+14. Multiple files edited in one commit & Correct & Correct \\
 \midrule
 \textbf{Overall Accuracy} & \textbf{13/14 (92.86\%)} & \textbf{7/14 (50.00\%)} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-On the benchmark, our tool gets 13 of 14 right (100\% of the 13 non-additive fixes), while \texttt{git blame} gets 7 of 14 (50.00\%) because moves, renames, and spacing edits affect the performance of \texttt{blame}. In Scenario~6 (Alice writes \texttt{return num/den} on L5, Bob moves it to L2, Charlie renames it to \texttt{return a / b}, and Dana fixes zero division), our tool traces \texttt{7eeb6a8:L2 -> 442d852:L2 -> ef78008:L5} back to Alice, while \texttt{git blame} stops at Charlie. At the same time, the code-shape check makes Scenarios~9 to 13 stop on the commit that actually changed the logic instead of walking past it.
-
-We also ran \texttt{-{}-szz} on \texttt{BitcoinTrader} and \texttt{interview.me}. On \texttt{BitcoinTrader} \texttt{e6ce3ae}, both tools traced \texttt{TradingDataContext.tsx:L32} back to \texttt{1107b0c}. On \texttt{219e7e3}, our tool traced \texttt{query\_database.py:L203} back 3 commits to \texttt{ce256ad} where the buy/sell math was written, while \texttt{git blame} stopped at merge commit \texttt{2a70839}. On \texttt{af46e15}, it traced \texttt{reddit\_data\_analysis.py:L20} past a variable rename (\texttt{one\_days\_ago} to \texttt{one\_day\_ago} in \texttt{6df991d}) back to \texttt{b6aa94f}. On \texttt{interview.me} \texttt{75609b6}, it traced \texttt{Intake.tsx:L188} back 5 commits to \texttt{6816e12} and \texttt{Home.tsx:L30} back 3 commits to \texttt{a2b145b}, where \texttt{git blame} stopped at formatting edits (\texttt{1855a16} and \texttt{f12ddc1}).
+As a real-world example, on our \texttt{BitcoinTrader} repository (fix commit \texttt{af46e15}), our tool traced a bug fix in \texttt{reddit\_data\_analysis.py} (line~20) past a variable rename (\texttt{one\_days\_ago} to \texttt{one\_day\_ago} in \texttt{6df991d}) back to the original commit (\texttt{b6aa94f}), whereas \texttt{git blame} stopped at the rename commit.
 
 \subsection{Limitations}
-Our bug tracer has four main limits: (1)~\emph{Purely additive fixes} (Scenario~8) only add new lines, leaving no edited or deleted line to trace back; (2)~\emph{Keyword search} can pick up typo or merge commits when no issue tracker is linked; (3)~\emph{Many-to-1 merges} only follow the first matching old line (\texttt{predecessors[0]}); and (4)~\emph{Variable swaps} (like changing \texttt{yesterday} to \texttt{today}) look the same as a rename without an AST, so the tracer can step past them.
+Our bug tracer has four main limits: (1)~\emph{Purely additive fixes} (Scenario~8) only add new lines, leaving no edited or deleted line to trace back; (2)~\emph{Keyword search} can pick up typo or merge commits when no issue tracker is linked; (3)~\emph{Merged lines} only trace back along the first matching original line; and (4)~\emph{Variable swaps} (like changing \texttt{yesterday} to \texttt{today}) look the same as a rename, so the tracer can step past them.
 
-\clearpage
 \begin{thebibliography}{9}
 
 \bibitem{asaduzzaman2013lhdiff}
