@@ -7,6 +7,7 @@
 \usepackage{graphicx}
 \usepackage{url}
 \usepackage{microtype}
+\usepackage{float}
 
 \makeatletter
 \newcommand{\linebreakand}{%
@@ -82,10 +83,7 @@ To test our tool outside of Java and verify that it stays language-independent, 
 \subsection{File Selection}
 We selected 7 real file pairs from the commit history of our own public multi-language web application, \texttt{BitcoinTrader} (\url{https://github.com/avnoor-ludhar/BitcoinTrader}). We picked commits that covered real development edits rather than creating fake examples. Our dataset covers three languages: SQL (\texttt{.sql}), Python (\texttt{.py}), and TypeScript/React (\texttt{.tsx}). Each pair was extracted directly from Git history using \texttt{git show <commit>:<path>} and saved as \texttt{<Name>\_1.<ext>} and \texttt{<Name>\_2.<ext>}.
 
-\subsection{Ground-Truth Verification}
-Every ground-truth mapping was verified manually by inspecting both file versions side-by-side with line numbers and \texttt{git diff} output, rather than trusting any automated tool. For each tracked line in Version~1, we recorded its exact 1-indexed line number in Version~2, or \texttt{-1} when the line was removed. When one line in Version~1 was split onto two lines in Version~2 (as in \texttt{TechnicalLineComponent.tsx}), we included an \texttt{<ALT NEW="..."/>} tag so matching either target line is counted as valid.
-
-\begin{table}[t]
+\begin{table}[H]
 \centering
 \caption{Summary of Our Contributed Dataset (\texttt{dataset/})}
 \label{tab:dataset}
@@ -109,6 +107,9 @@ Every ground-truth mapping was verified manually by inspecting both file version
 \end{tabular}%
 }
 \end{table}
+
+\subsection{Ground-Truth Verification}
+Every ground-truth mapping was verified manually by inspecting both file versions side-by-side with line numbers and \texttt{git diff} output, rather than trusting any automated tool. For each tracked line in Version~1, we recorded its exact 1-indexed line number in Version~2, or \texttt{-1} when the line was removed. When one line in Version~1 was split onto two lines in Version~2 (as in \texttt{TechnicalLineComponent.tsx}), we included an \texttt{<ALT NEW="..."/>} tag so matching either target line is counted as valid.
 
 \subsection{Change Types Covered}
 Table~\ref{tab:dataset} lists all 7 pairs and their 87 Version~2 ground-truth mappings (exceeding the minimum of 5 pairs and 50 mappings). Across the 87 mappings, the dataset includes 5 unchanged lines, 27 shifted lines, 40 modified lines (reindented blocks, updated thresholds, changed React props, and removed SQL inline comments), 15 deleted lines (\texttt{-1}), 2 reordered pairs (such as moving a \texttt{for} loop above a constructor call in \texttt{TechnicalController.py} and swapping JSX headings in \texttt{TechnicalLineComponent.tsx}), and 1 split line with an \texttt{<ALT>} tag.
