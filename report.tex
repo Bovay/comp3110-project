@@ -53,6 +53,8 @@ hirania@uwindsor.ca}
 Tracking how code lines move and change across file versions helps with code reviews, change analysis, and finding when a bug was first introduced. Standard tools like Unix \texttt{diff} treat moved, renamed, or reformatted lines as unrelated deletions and additions. Throughout this project, we built a language-independent Python-based application to track line changes based on the five-step LHDiff design. On top of the base pipeline, we added \texttt{SequenceMatcher} anchoring for unchanged blocks, camelCase and snake\_case sub-tokenization, distance-decayed TF-IDF context vectors, global 1-to-1 matching with the Hungarian algorithm, and bidirectional merge and split detection. We also built a new ground-truth dataset of 7 real file pairs and 87 manually verified line mappings from a multi-language Git repository covering SQL, Python, and TypeScript. On the provided Eclipse Java dataset (298 mappings), our tool achieved an accuracy score of 92.95\% while completing in 1.85\,s. On our new dataset, it reaches 94.25\% (82/87), giving 93.25\% (359/385) overall. Finally, we extend the line tracker into an SZZ-style bug tracer that follows bug-fixing commits backward through Git history, reaching 92.86\% (13/14) accuracy on a controlled benchmark compared to 50.00\% (7/14) for \texttt{git blame}.
 \end{abstract}
 
+\vspace{1.34ex}
+
 \begin{IEEEkeywords}
 line tracking, software evolution, LHDiff, SimHash, TF-IDF, Hungarian algorithm, SZZ, bug-introducing changes
 \end{IEEEkeywords}
